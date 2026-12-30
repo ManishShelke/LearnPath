@@ -1,0 +1,49 @@
+# Render Blueprint for LearnPath AI (Free/Starter Web Services + PostgreSQL)
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: learnpath-ai-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && pip install "psycopg[binary]>=3.2.0,<4.0.0"
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: LLM_PROVIDER
+        value: none
+      - key: EMBEDDING_PROVIDER
+        value: tfidf
+      - key: SEARCH_PROVIDER
+        value: none
+      - key: CORS_ORIGINS
+        sync: false # Set to your deployed frontend URL, e.g. https://learnpath-ai-frontend.onrender.com
+      - key: DATABASE_URL
+        fromDatabase:
+          name: learnpath-ai-db
+          property: connectionString
+
+  - type: web
+    name: learnpath-ai-frontend
+    runtime: node
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    startCommand: npm run start -- --hostname 0.0.0.0 --port $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NEXT_PUBLIC_API_URL
+        sync: false # Set to your deployed backend URL (NO /api suffix), e.g. https://learnpath-ai-backend.onrender.com
+
+databases:
+  - name: learnpath-ai-db
+    databaseName: learnpath
+    user: learnpath
+    plan: free

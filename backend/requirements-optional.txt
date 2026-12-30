@@ -1,0 +1,11 @@
+# Optional production & heavy ML dependencies.
+# Install with: pip install -r requirements-optional.txt
+# The backend automatically detects and uses these when installed and configured.
+
+psycopg[binary]>=3.2.0,<4.0.0
+pgvector>=0.3.6,<1.0.0
+redis>=5.2.0,<6.0.0
+pymupdf>=1.24.0,<2.0.0
+sentence-transformers>=3.3.0,<5.0.0
+spacy>=3.8.0,<4.0.0
+playwright>=1.49.0,<2.0.0
