@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -29,15 +30,29 @@ from app import models  # noqa: F401 - register models before create_all
 from app.services.ai.provider import llm_adapter
 from app.services.rag.embeddings import active_embedding_backend
 
+_init_lock = threading.Lock()
+_initialized = False
+
+
+def _ensure_db_initialized() -> None:
+    global _initialized
+    if _initialized:
+        return
+    with _init_lock:
+        if _initialized:
+            return
+        Base.metadata.create_all(bind=engine)
+        db = SessionLocal()
+        try:
+            seed_catalog(db)
+        finally:
+            db.close()
+        _initialized = True
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        seed_catalog(db)
-    finally:
-        db.close()
+    _ensure_db_initialized()
     yield
 
 
@@ -63,6 +78,7 @@ app.add_middleware(
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    _ensure_db_initialized()
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"

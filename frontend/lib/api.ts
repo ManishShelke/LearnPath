@@ -1,11 +1,19 @@
 function getApiBase(): string {
   const configured = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/$/, "");
+  // Same-origin mode (used on Vercel Services where /api/* rewrites to FastAPI)
+  if (configured === "same-origin" || configured === "/") {
+    return "";
+  }
   if (typeof window !== "undefined") {
     const host = window.location.hostname;
     const isRemoteHost = host !== "localhost" && host !== "127.0.0.1" && host !== "::1";
     const configuredIsLocal =
       !configured || configured.includes("localhost") || configured.includes("127.0.0.1");
     if (isRemoteHost && configuredIsLocal) {
+      // On HTTPS hosted domains (e.g. *.vercel.app), default to same-origin /api rewrite
+      if (window.location.protocol === "https:") {
+        return "";
+      }
       return `${window.location.protocol}//${host}:8000`;
     }
   }

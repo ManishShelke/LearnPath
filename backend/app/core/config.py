@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -9,6 +10,10 @@ from typing import List
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_IS_VERCEL = bool(os.environ.get("VERCEL"))
+_DEFAULT_DB_URL = "sqlite:////tmp/learnpath.db" if _IS_VERCEL else "sqlite:///./learnpath.db"
+_DEFAULT_UPLOAD_DIR = "/tmp/learnpath_uploads" if _IS_VERCEL else "./storage/uploads"
 
 
 def _load_or_create_dev_secret(storage_dir: Path) -> str:
@@ -38,10 +43,10 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = False
     COOKIE_NAME: str = "lp_access_token"
 
-    DATABASE_URL: str = "sqlite:///./learnpath.db"
+    DATABASE_URL: str = _DEFAULT_DB_URL
     REDIS_URL: str = ""
 
-    UPLOAD_DIR: str = "./storage/uploads"
+    UPLOAD_DIR: str = _DEFAULT_UPLOAD_DIR
     MAX_UPLOAD_MB: int = 15
 
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
